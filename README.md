@@ -2,7 +2,7 @@
 
 This repo contains a Flask service (`server.py`) that queries BigQuery, enriches the query via Vertex AI/Gemma, and returns an answer using Gemini.
 
-Note: `server.py` currently contains hard-coded API keys and a BigQuery project ID (as per your original script). For production, you should replace these with environment variables and/or Google Application Default Credentials (ADC).
+Secrets belong in `.env` or Google Application Default Credentials (ADC). Copy `.env.example` to `.env` and fill in values. Never commit API keys or service-account JSON.
 
 ## Local run (localhost only)
 
@@ -16,7 +16,7 @@ pip install -r requirements.txt
 
 ### 2. Set required environment variables
 
-Minimal variables (replace the placeholder values):
+Copy `.env.example` to `.env`, or export variables in your shell:
 
 ```bash
 export GENAI_API_KEY="<gemma-or-google-genai-key>"        # Used by Gemma enrichment
@@ -26,8 +26,10 @@ export DISCOVERY_ENGINE_ID="<discovery-engine-id>"        # For /discovery/searc
 export VERTEX_INDEX_ENDPOINT="<vertex-index-endpoint>"    # e.g. projects/123/locations/us-central1/indexEndpoints/456
 export VERTEX_DEPLOYED_INDEX_ID="<deployed-index-id>"     # e.g. 7890123456789012345
 # Optional / tuning
-export CORS_ORIGINS="http://localhost:3000"               # Comma-separated list; defaults allow local dev
+export CORS_ORIGINS="http://localhost:3000"               # Comma-separated list; defaults to *
 export VERTEX_API_ENDPOINT="us-central1-aiplatform.googleapis.com"  # Override if needed
+export PORT=8080
+export FLASK_DEBUG=0
 
 # Optional
 export GDELT_CONTEXT_URL="https://api.gdeltproject.org/api/v2/context/context"  # Override GDELT endpoint if needed
@@ -44,7 +46,13 @@ Data/key files (if you use them) expected by the hybrid search:
 python3 server.py
 ```
 
-The app listens on `http://0.0.0.0:8080`.
+The app listens on `http://0.0.0.0:8080` (or `$PORT`). Debug mode is off unless `FLASK_DEBUG=1`.
+
+For a production-style local process (same as Docker):
+
+```bash
+gunicorn -w 2 -k gthread --threads 8 -b 0.0.0.0:8080 --timeout 120 server:app
+```
 
 ### 4. Available endpoints (all POST except /health)
 
@@ -110,22 +118,25 @@ brew install jq
 
 ## Docker build & run
 
+Do not bake API keys or `vertexmanager-key.json` into the image. Pass env vars at runtime (and mount a key only if you are not using ADC):
+
 ```bash
 # Build image
 docker build -t gemma-server:latest .
 
 # Run container (map port 8080)
-docker run --rm -p 8080:8080 \
+docker run --rm -p 8080:8080 --env-file .env \
   gemma-server:latest
 ```
 
+Cloud Run sets `$PORT`; the image honors it.
+
 ## Credentials & IAM
 
-- If running locally or in Docker, your script will use the values in `server.py`. For production, prefer using environment variables and Google ADC.
+- Prefer environment variables and Google ADC (or Cloud Run's runtime service account).
 - For BigQuery, ensure the runtime identity (user or service account) has `roles/bigquery.jobUser` (or `roles/bigquery.user`) on the target project.
 
-## Next steps (recommended hardening)
+## Ingest scripts
 
-- Parameterize secrets: Replace hard-coded API keys in `server.py` with environment variables (e.g., `os.environ["GENAI_API_KEY"]`, `os.environ["GEMINI_API_KEY"]`).
-- Remove keys from the repo and rotate them.
-- Optionally switch to explicit service account JSON (or workload identity on Cloud Run) instead of user credentials.
+- `ingest_vertex_index.py` – embed the local corpus and write JSONL (batch) or stream-upsert datapoints.
+- `trigger_vertex_batch_update.py` – start a Vertex index rebuild from a GCS directory (`CONTENTS_DELTA_URI`).

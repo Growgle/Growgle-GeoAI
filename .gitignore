@@ -49,6 +49,7 @@ service-account.json
 *.key
 *.crt
 .env.*
+!.env.example
 
 # Local wheels / offline caches
 package_wheels/

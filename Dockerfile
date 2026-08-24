@@ -20,10 +20,10 @@ RUN pip install --upgrade pip setuptools wheel && \
 # Copy application code
 COPY . .
 
-# Cloud Run expects to listen on $PORT, default 8080
+# Cloud Run sets $PORT; default 8080 for local docker runs
 ENV PORT=8080
 EXPOSE 8080
 
 # Start the Flask app via gunicorn
 # server:app means use `app` from `server.py`
-CMD ["gunicorn", "-w", "2", "-k", "gthread", "-b", "0.0.0.0:8080", "server:app"]
+CMD ["sh", "-c", "exec gunicorn -w 2 -k gthread --threads 8 -b 0.0.0.0:${PORT:-8080} --timeout 120 server:app"]

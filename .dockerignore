@@ -1,20 +1,33 @@
 # Python
-__pycache__
+__pycache__/
 *.pyc
 *.pyo
 *.pyd
 *.log
+*.egg-info/
 
-# Environments
+# Environments and VCS
 .venv/
+venv/
 .env
+.env.*
+!.env.example
+.git/
+.gitignore
 
 # OS junk
 .DS_Store
 
-# VCS
-.git/
-.gitignore
-
 # Local wheels/cache
 package_wheels/
+
+# Secrets — mount at runtime or use ADC instead
+gemini_api_key
+vertexmanager-key.json
+*.pem
+*.key
+service-account.json
+
+# Ingest artifacts not needed at runtime
+vertex_datapoints.jsonl
+vertex_datapoints_batch.json
