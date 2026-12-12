@@ -4,6 +4,11 @@ This repo contains a Flask service (`server.py`) that queries BigQuery, enriches
 
 Secrets belong in `.env` or Google Application Default Credentials (ADC). Copy `.env.example` to `.env` and fill in values. Never commit API keys or service-account JSON.
 
+> [!NOTE]
+> **Model compatibility.** Google has retired `gemini-2.0-flash`, used for answer generation, and `embedding-001`, used for hybrid search. Before running the AI endpoints again, update the model calls in [`server.py`](server.py) to supported models. [Gemini API model lifecycle](https://ai.google.dev/gemini-api/docs/deprecations) · [Google Cloud model lifecycle](https://docs.cloud.google.com/gemini/platform/models/model-versions)
+>
+> When replacing the hybrid-search embedding model, update both the server and [`ingest_vertex_index.py`](ingest_vertex_index.py). Re-embed the corpus and rebuild the Vertex index so document and query vectors use the same model and dimension. If you also replace the separate BigQuery embedding model, regenerate the embeddings in the BigQuery table.
+
 ## Local run (localhost only)
 
 ### 1. Create and activate a virtual environment (macOS/Linux)
